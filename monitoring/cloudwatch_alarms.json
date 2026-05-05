@@ -1,0 +1,119 @@
+{
+  "_comment": "CloudWatch Alarm definitions for EduContent AI gateway. These reference CloudWatch Metric Filters defined on the /ecs/educontent-ai log group. Deploy with CloudFormation or aws cloudwatch put-metric-alarm.",
+
+  "alarms": [
+    {
+      "AlarmName": "educontent-ai-high-error-rate",
+      "AlarmDescription": "Quiz generation endpoint returning 5xx at elevated rate. Investigate llm_call_failed and llm_empty_choices events.",
+      "MetricName": "LlmCallErrors",
+      "Namespace": "EduContentAI",
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 2,
+      "Threshold": 10,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "TreatMissingData": "notBreaching",
+      "AlarmActions": ["arn:aws:sns:us-east-1:ACCOUNT_ID:educontent-ai-oncall"],
+      "_metric_filter_pattern": "{ $.event = \"llm_call_failed\" || $.event = \"llm_timeout\" }"
+    },
+    {
+      "AlarmName": "educontent-ai-classifier-degraded",
+      "AlarmDescription": "Classifier is returning degraded fallbacks. Check BentoML health, ECS task state, and model_version on recent events.",
+      "MetricName": "ClassifierDegradedFallbacks",
+      "Namespace": "EduContentAI",
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "Threshold": 15,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "TreatMissingData": "notBreaching",
+      "AlarmActions": ["arn:aws:sns:us-east-1:ACCOUNT_ID:educontent-ai-oncall"],
+      "_metric_filter_pattern": "{ $.event = \"classifier_degraded_fallback\" }"
+    },
+    {
+      "AlarmName": "educontent-ai-llm-retry-storm",
+      "AlarmDescription": "LLM retry volume is climbing. May indicate rate limit cascade or provider instability. Check llm_retry events and status_code distribution.",
+      "MetricName": "LlmRetries",
+      "Namespace": "EduContentAI",
+      "Statistic": "Sum",
+      "Period": 60,
+      "EvaluationPeriods": 5,
+      "Threshold": 30,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "TreatMissingData": "notBreaching",
+      "AlarmActions": ["arn:aws:sns:us-east-1:ACCOUNT_ID:educontent-ai-oncall"],
+      "_metric_filter_pattern": "{ $.event = \"llm_retry\" }"
+    },
+    {
+      "AlarmName": "educontent-ai-gateway-degraded",
+      "AlarmDescription": "Health check is reporting degraded downstream. At least one downstream (classifier or LLM) is unreachable or timing out.",
+      "MetricName": "GatewayDegradedEvents",
+      "Namespace": "EduContentAI",
+      "Statistic": "Sum",
+      "Period": 60,
+      "EvaluationPeriods": 3,
+      "Threshold": 3,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "TreatMissingData": "notBreaching",
+      "AlarmActions": ["arn:aws:sns:us-east-1:ACCOUNT_ID:educontent-ai-oncall"],
+      "_metric_filter_pattern": "{ $.event = \"gateway_degraded\" }"
+    },
+    {
+      "AlarmName": "educontent-ai-llm-empty-choices",
+      "AlarmDescription": "LLM returning well-formed 200 responses with empty choices array. Provider partial outage mode — retries will not help.",
+      "MetricName": "LlmEmptyChoices",
+      "Namespace": "EduContentAI",
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "Threshold": 5,
+      "ComparisonOperator": "GreaterThanThreshold",
+      "TreatMissingData": "notBreaching",
+      "AlarmActions": ["arn:aws:sns:us-east-1:ACCOUNT_ID:educontent-ai-oncall"],
+      "_metric_filter_pattern": "{ $.event = \"llm_empty_choices\" }"
+    }
+  ],
+
+  "metric_filters": [
+    {
+      "LogGroupName": "/ecs/educontent-ai",
+      "FilterName": "LlmCallErrors",
+      "FilterPattern": "{ $.event = \"llm_call_failed\" || $.event = \"llm_timeout\" }",
+      "MetricTransformations": [
+        {"MetricName": "LlmCallErrors", "MetricNamespace": "EduContentAI", "MetricValue": "1"}
+      ]
+    },
+    {
+      "LogGroupName": "/ecs/educontent-ai",
+      "FilterName": "ClassifierDegradedFallbacks",
+      "FilterPattern": "{ $.event = \"classifier_degraded_fallback\" }",
+      "MetricTransformations": [
+        {"MetricName": "ClassifierDegradedFallbacks", "MetricNamespace": "EduContentAI", "MetricValue": "1"}
+      ]
+    },
+    {
+      "LogGroupName": "/ecs/educontent-ai",
+      "FilterName": "LlmRetries",
+      "FilterPattern": "{ $.event = \"llm_retry\" }",
+      "MetricTransformations": [
+        {"MetricName": "LlmRetries", "MetricNamespace": "EduContentAI", "MetricValue": "1"}
+      ]
+    },
+    {
+      "LogGroupName": "/ecs/educontent-ai",
+      "FilterName": "GatewayDegradedEvents",
+      "FilterPattern": "{ $.event = \"gateway_degraded\" }",
+      "MetricTransformations": [
+        {"MetricName": "GatewayDegradedEvents", "MetricNamespace": "EduContentAI", "MetricValue": "1"}
+      ]
+    },
+    {
+      "LogGroupName": "/ecs/educontent-ai",
+      "FilterName": "LlmEmptyChoices",
+      "FilterPattern": "{ $.event = \"llm_empty_choices\" }",
+      "MetricTransformations": [
+        {"MetricName": "LlmEmptyChoices", "MetricNamespace": "EduContentAI", "MetricValue": "1"}
+      ]
+    }
+  ]
+}

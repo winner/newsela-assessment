@@ -1,0 +1,137 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Request Rate by Endpoint",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 60,
+        "metrics": [
+          ["EduContentAI", "RequestCount", "path", "/api/v1/classify"],
+          ["EduContentAI", "RequestCount", "path", "/api/v1/generate-quiz"]
+        ],
+        "yAxis": {"left": {"label": "Requests/min"}},
+        "annotations": {
+          "horizontal": [{"value": 500, "label": "500 req/s ceiling", "color": "#ff6961"}]
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 0,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Error Rate (4xx + 5xx)",
+        "view": "timeSeries",
+        "stat": "Sum",
+        "period": 60,
+        "metrics": [
+          ["EduContentAI", "ErrorCount4xx", "path", "/api/v1/classify"],
+          ["EduContentAI", "ErrorCount5xx", "path", "/api/v1/classify"],
+          ["EduContentAI", "ErrorCount5xx", "path", "/api/v1/generate-quiz"]
+        ],
+        "annotations": {
+          "horizontal": [{"value": 5, "label": "Investigate threshold", "color": "#ff6961"}]
+        }
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 0,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Latency P50 / P95 — /api/v1/generate-quiz",
+        "view": "timeSeries",
+        "metrics": [
+          [{"expression": "INSIGHT('duration_ms_p50_quiz')", "label": "P50"}],
+          [{"expression": "INSIGHT('duration_ms_p95_quiz')", "label": "P95"}]
+        ],
+        "yAxis": {"left": {"label": "ms"}},
+        "annotations": {
+          "horizontal": [{"value": 4000, "label": "SLA budget (quiz)", "color": "#ff6961"}]
+        },
+        "view": "timeSeries",
+        "stat": "p95",
+        "period": 60,
+        "metrics": [
+          ["EduContentAI", "QuizDurationMs", {"stat": "p50", "label": "P50"}],
+          ["EduContentAI", "QuizDurationMs", {"stat": "p95", "label": "P95"}]
+        ]
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "LLM Retry Events (per minute)",
+        "query": "SOURCE '/ecs/educontent-ai' | filter event = \"llm_retry\" | stats count() as retries by bin(1m)",
+        "region": "us-east-1",
+        "view": "timeSeries"
+      }
+    },
+    {
+      "type": "log",
+      "x": 12,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Classifier Degraded Fallbacks (per minute, by model_version)",
+        "query": "SOURCE '/ecs/educontent-ai' | filter event = \"classifier_degraded_fallback\" | stats count() as fallbacks by model_version, bin(1m)",
+        "region": "us-east-1",
+        "view": "timeSeries"
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 12,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "LLM Token Usage P95 (quiz completions)",
+        "query": "SOURCE '/ecs/educontent-ai' | filter event = \"quiz_generation_complete\" | stats pct(total_tokens, 95) as p95_tokens by bin(15m)",
+        "region": "us-east-1",
+        "view": "timeSeries"
+      }
+    },
+    {
+      "type": "log",
+      "x": 12,
+      "y": 12,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Gateway Degraded Health Events",
+        "query": "SOURCE '/ecs/educontent-ai' | filter event = \"gateway_degraded\" | stats count() by bin(5m)",
+        "region": "us-east-1",
+        "view": "timeSeries"
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 18,
+      "width": 24,
+      "height": 4,
+      "properties": {
+        "title": "Recent Errors (last 30 min)",
+        "query": "SOURCE '/ecs/educontent-ai' | filter level in [\"error\", \"warning\"] | fields timestamp, event, request_id, error_type, error, model_version | sort @timestamp desc | limit 50",
+        "region": "us-east-1",
+        "view": "table"
+      }
+    }
+  ]
+}
