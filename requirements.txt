@@ -12,6 +12,9 @@ pydantic-settings==2.7.1
 # Resilience
 tenacity==9.0.0
 
+# Structured logging
+structlog==24.4.0
+
 # Auth
 python-jose[cryptography]==3.3.0
 
