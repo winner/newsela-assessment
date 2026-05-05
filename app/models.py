@@ -47,6 +47,8 @@ class ClassifyResponse(BaseModel):
     predictions: dict[str, Any]
     """Subject-area probability distribution returned by the classifier."""
     model_version: str = "unknown"
+    degraded: bool = False
+    """True when the classifier was unreachable and predictions are empty."""
 
 
 # ---------------------------------------------------------------------------
