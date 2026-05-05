@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 import httpx
+from httpx import ASGITransport
 
 from app.main import app
 
@@ -15,8 +16,14 @@ def anyio_backend():
 
 @pytest.fixture
 async def client():
-    """Async test client for the FastAPI application."""
-    async with httpx.AsyncClient(app=app, base_url="http://test") as ac:
+    """Async test client for the FastAPI application.
+    httpx 0.20+ removed the `app=` shorthand; ASGITransport is the correct
+    way to wrap an ASGI app for in-process testing.
+    """
+    async with httpx.AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+    ) as ac:
         yield ac
 
 
